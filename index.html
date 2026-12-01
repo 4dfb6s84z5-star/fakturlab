@@ -1,0 +1,414 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FakturLab – moduł zakupów i kontroli</title>
+<style>
+:root{--ink:#1B2230;--ink2:#2E3A4F;--red:#D64933;--redbg:#FBE3DE;--amber:#F2A541;--teal:#2A7F86;--tealbg:#E3F1F2;--mist:#EEF1F5;--line:#D5DBE4;--slate:#5B6577;--ok:#2E7D4F;--okbg:#E2F3E8}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Calibri,Arial,sans-serif;color:var(--ink);background:#F7F8FA;font-size:15px}
+button{font:inherit;cursor:pointer;border:0;border-radius:8px;padding:9px 16px;background:var(--ink);color:#fff}
+button.sec{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.red{background:var(--red)}button.teal{background:var(--teal)}
+button:disabled{opacity:.5;cursor:not-allowed}
+input,select,textarea{font:inherit;padding:9px 10px;border:1px solid var(--line);border-radius:8px;width:100%;background:#fff;color:var(--ink)}
+label{display:block;font-size:13px;color:var(--slate);margin:0 0 4px}
+.hidden{display:none!important}
+/* login */
+#login{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ink)}
+.loginCard{background:#fff;border-radius:16px;padding:36px;width:min(420px,92vw)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:22px}
+.logo{width:36px;height:36px;border-radius:10px;background:var(--red);display:flex;align-items:center;justify-content:center;color:#fff;font-weight:800}
+.loginCard p{color:var(--slate);margin:8px 0 22px;font-size:14px}
+.field{margin-bottom:14px}
+.err{color:var(--red);font-size:13px;min-height:18px}
+/* app */
+header{background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:space-between;padding:12px 24px}
+header .brand{font-size:18px}
+header .who{font-size:13px;color:#C9D1DC;text-align:right}
+nav{display:flex;gap:4px;padding:0 24px;background:var(--ink2)}
+nav button{background:transparent;color:#C9D1DC;border-radius:0;padding:12px 16px;border-bottom:3px solid transparent}
+nav button.active{color:#fff;border-bottom-color:var(--amber)}
+main{padding:24px;max-width:1150px;margin:0 auto}
+.card{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:20px}
+.card h2{margin:0 0 4px;font-size:19px}
+.card .sub{color:var(--slate);font-size:13px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.span2{grid-column:span 2}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;background:var(--mist);padding:9px 8px;font-weight:600;font-size:13px}
+td{padding:8px;border-bottom:1px solid var(--line);vertical-align:top}
+td.num,th.num{text-align:right;white-space:nowrap}
+.tag{display:inline-block;padding:2px 8px;border-radius:20px;font-size:12px;font-weight:600}
+.t-ok{background:var(--okbg);color:var(--ok)}.t-red{background:var(--redbg);color:var(--red)}.t-teal{background:var(--tealbg);color:var(--teal)}.t-grey{background:var(--mist);color:var(--slate)}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px}
+.kpi b{display:block;font-size:24px;margin-top:4px}
+.kpi span{font-size:13px;color:var(--slate)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.calc{background:var(--mist);border-radius:8px;padding:9px 12px;font-size:14px}
+.mono{font-family:Consolas,"Courier New",monospace;font-size:13px}
+.small{font-size:12px;color:var(--slate)}
+/* modal */
+#modalBg{position:fixed;inset:0;background:rgba(27,34,48,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+.modal{background:#fff;border-radius:14px;width:min(520px,92vw);overflow:hidden}
+.modal .mh{padding:16px 20px;font-weight:700;font-size:17px;display:flex;gap:10px;align-items:center}
+.mh.warn{background:var(--redbg);color:var(--red)}.mh.info{background:var(--tealbg);color:var(--teal)}.mh.ok{background:var(--okbg);color:var(--ok)}
+.modal .mb{padding:18px 20px;line-height:1.5}
+.modal .mf{padding:14px 20px;display:flex;justify-content:flex-end;gap:10px;background:var(--mist)}
+.toast{position:fixed;bottom:22px;right:22px;background:var(--ink);color:#fff;padding:12px 18px;border-radius:10px;z-index:60}
+/* report */
+.repHead{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:2px solid var(--ink);padding-bottom:12px;margin-bottom:16px}
+.check{display:flex;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.check .ic{width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font-size:13px;flex:none}
+.ic.y{background:var(--ok)}.ic.n{background:var(--red)}
+@media print{
+  header,nav,.noprint,.toast{display:none!important}
+  body{background:#fff}
+  main{padding:0;max-width:none}
+  .card{border:0;padding:0}
+  #view-faktury,#view-kontrahenci,#view-dziennik,#view-start{display:none!important}
+  #view-raport{display:block!important}
+}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<section id="login">
+  <div class="loginCard">
+    <div class="brand"><div class="logo">FL</div>FakturLab</div>
+    <p>Edukacyjny system finansowo-księgowy – moduł zakupów z kontrolami antyfraudowymi. Warsztat „Fraud and Errors” (Romney &amp; Steinbart, AIS 16e, rozdz. 8).</p>
+    <div class="field"><label for="fImie">Imię</label><input id="fImie" autocomplete="given-name"></div>
+    <div class="field"><label for="fNazw">Nazwisko</label><input id="fNazw" autocomplete="family-name"></div>
+    <div class="field"><label for="fIdx">Numer indeksu</label><input id="fIdx" inputmode="numeric"></div>
+    <div class="field"><label for="fKod">Kod zajęć (podany przez prowadzących)</label><input id="fKod"></div>
+    <div class="err" id="loginErr"></div>
+    <button id="btnLogin" style="width:100%">Zaloguj się</button>
+    <p class="small" style="margin:14px 0 0">Dane zapisują się tylko w tej przeglądarce. Wszyscy kontrahenci i kwoty są fikcyjne.</p>
+  </div>
+</section>
+
+<!-- APP -->
+<section id="app" class="hidden">
+  <header>
+    <div class="brand"><div class="logo">FL</div>FakturLab <span class="small" style="color:#8C96A8;font-weight:400">· moduł zakupów</span></div>
+    <div class="who"><div id="whoName"></div><div id="whoIdx"></div></div>
+  </header>
+  <nav>
+    <button data-v="start" class="active">Pulpit</button>
+    <button data-v="faktury">Faktury zakupu</button>
+    <button data-v="kontrahenci">Kontrahenci</button>
+    <button data-v="dziennik">Dziennik zdarzeń</button>
+    <button data-v="raport">Raport PDF</button>
+    <button data-v="wyloguj" style="margin-left:auto">Wyloguj</button>
+  </nav>
+  <main>
+    <!-- START -->
+    <div id="view-start">
+      <div class="kpis">
+        <div class="kpi"><span>Faktury zaksięgowane dziś</span><b id="kDocs">0</b></div>
+        <div class="kpi"><span>Zobowiązania z dzisiejszych dokumentów</span><b id="kSaldo">0,00 zł</b></div>
+        <div class="kpi"><span>Zdarzenia kontrolne</span><b id="kEv">0</b></div>
+        <div class="kpi"><span>Dokumenty odrzucone</span><b id="kRej">0</b></div>
+      </div>
+      <div class="card">
+        <h2>Wbudowane kontrole (rozdz. 8.5, Tabela 8-5)</h2>
+        <div class="sub">System działa jak typowy polski program FK – a poniższe kontrole odpowiadają strategiom z podręcznika.</div>
+        <table>
+          <tr><th>Kontrola</th><th>Co robi</th><th>Strategia z Tabeli 8-5</th></tr>
+          <tr><td><b>Blokada duplikatu</b></td><td>Nie pozwala zaksięgować drugi raz faktury o tym samym numerze od tego samego dostawcy.</td><td><span class="tag t-teal">Improve Detection Methods</span></td></tr>
+          <tr><td><b>Biała lista VAT</b></td><td>Porównuje rachunek z faktury z rachunkami dostawcy w wykazie podatników VAT (symulacja).</td><td><span class="tag t-teal">Increase the Difficulty of Committing Fraud</span></td></tr>
+          <tr><td><b>Analiza nietypowych kwot</b></td><td>Ostrzega, gdy kwota przekracza 3× średnią historyczną dostawcy (data analytics).</td><td><span class="tag t-teal">Improve Detection Methods</span></td></tr>
+          <tr><td><b>Brak usuwania + korekty</b></td><td>Zaksięgowanego dokumentu nie da się usunąć – tylko skorygować. Każda akcja trafia do dziennika (audit trail).</td><td><span class="tag t-teal">Improve Detection Methods (audit trail)</span></td></tr>
+        </table>
+      </div>
+    </div>
+
+    <!-- FAKTURY -->
+    <div id="view-faktury" class="hidden">
+      <div class="card">
+        <h2>Nowa faktura zakupu</h2>
+        <div class="sub">Wprowadź dane z faktury otrzymanej od dostawcy. Rachunek bankowy podpowiada się z kartoteki – jeśli na fakturze jest inny, wpisz ten z faktury.</div>
+        <div class="grid">
+          <div class="span2"><label for="iDost">Dostawca</label><select id="iDost"></select></div>
+          <div><label for="iNr">Numer faktury</label><input id="iNr" placeholder="np. FV/12/2026/01"></div>
+          <div><label for="iData">Data wystawienia</label><input id="iData" type="date"></div>
+          <div class="span2"><label for="iOpis">Opis</label><input id="iOpis" placeholder="np. Materiały biurowe"></div>
+          <div><label for="iNetto">Kwota netto (zł)</label><input id="iNetto" inputmode="decimal" placeholder="0,00"></div>
+          <div><label>VAT 23% / brutto</label><div class="calc" id="iCalc">0,00 / 0,00 zł</div></div>
+          <div class="span2"><label for="iKonto">Rachunek bankowy z faktury</label><input id="iKonto" class="mono"></div>
+          <div class="span2" style="display:flex;align-items:flex-end;gap:10px"><button id="btnPost">Zaksięguj fakturę</button><button class="sec" id="btnClear">Wyczyść formularz</button></div>
+        </div>
+      </div>
+      <div class="card">
+        <h2>Rejestr faktur zakupu</h2>
+        <div class="sub">Dokumenty historyczne (październik–listopad) są wczytane do analizy nietypowych kwot.</div>
+        <table id="tblInv"></table>
+      </div>
+    </div>
+
+    <!-- KONTRAHENCI -->
+    <div id="view-kontrahenci" class="hidden">
+      <div class="card">
+        <h2>Kartoteka kontrahentów</h2>
+        <div class="sub">Rachunki zgłoszone przez dostawców do wykazu podatników VAT („biała lista”, symulacja). Dane fikcyjne.</div>
+        <table id="tblSup"></table>
+      </div>
+    </div>
+
+    <!-- DZIENNIK -->
+    <div id="view-dziennik" class="hidden">
+      <div class="card">
+        <h2>Dziennik zdarzeń (audit trail)</h2>
+        <div class="sub">Każda operacja i każde zadziałanie kontroli – z datą, godziną i użytkownikiem. Wpisów nie można edytować ani usuwać.</div>
+        <table id="tblEv"></table>
+      </div>
+    </div>
+
+    <!-- RAPORT -->
+    <div id="view-raport" class="hidden">
+      <div class="card">
+        <div class="row noprint" style="justify-content:space-between;margin-bottom:16px">
+          <div class="small">Kliknij „Zapisz jako PDF”, w oknie drukowania wybierz miejsce docelowe <b>Zapisz jako PDF</b>.</div>
+          <div class="row"><button class="sec" id="btnReset">Wyczyść moje dane</button><button class="red" id="btnPrint">Zapisz jako PDF</button></div>
+        </div>
+        <div id="report"></div>
+      </div>
+    </div>
+  </main>
+</section>
+
+<div id="modalBg" class="hidden"><div class="modal"><div class="mh" id="mH"></div><div class="mb" id="mB"></div><div class="mf" id="mF"></div></div></div>
+<div class="toast hidden" id="toast"></div>
+
+<script>
+const CLASS_CODE = "FRAUD8";
+const SUPPLIERS = [
+  {id:"S1", nazwa:"Biuro-Serwis Sp. z o.o.", nip:"525-000-11-22", konto:"61 1090 1014 0000 0712 1981 2874", miasto:"Warszawa"},
+  {id:"S2", nazwa:"Drukarnia Wisła Sp. z o.o.", nip:"113-000-33-44", konto:"85 1020 1026 0000 1902 0123 4567", miasto:"Kraków"},
+  {id:"S3", nazwa:"Hurtownia IT Nowak S.A.", nip:"951-000-55-66", konto:"49 1140 2004 0000 3502 7461 0921", miasto:"Łódź"}
+];
+const HISTORY = [
+  ["S1","FV/10/2026/14","2026-10-08","Materiały biurowe",950],
+  ["S1","FV/11/2026/03","2026-11-05","Materiały biurowe",1100],
+  ["S2","FV/38/10/2026","2026-10-12","Druk ulotek",1450],
+  ["S2","FV/41/11/2026","2026-11-04","Druk wizytówek",1600],
+  ["S2","FV/43/11/2026","2026-11-20","Druk katalogów",1380],
+  ["S3","FV/2026/10/061","2026-10-15","Laptopy (2 szt.)",7900],
+  ["S3","FV/2026/11/069","2026-11-18","Monitory (4 szt.)",8800]
+];
+const VAT = 0.23;
+let S = null, KEY = null;
+
+// ---------- helpers
+const $ = id => document.getElementById(id);
+const r2 = x => Math.round(x*100)/100;
+const fmt = x => (r2(x)).toLocaleString("pl-PL",{minimumFractionDigits:2,maximumFractionDigits:2}) + " zł";
+const digits = s => (s||"").replace(/\D/g,"");
+const normNr = s => (s||"").toUpperCase().replace(/\s+/g,"");
+const now = () => new Date();
+const ts = d => { d = new Date(d); return d.toLocaleDateString("pl-PL")+" "+d.toLocaleTimeString("pl-PL"); };
+const sup = id => SUPPLIERS.find(s=>s.id===id);
+const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function parseAmt(s){ s=(s||"").replace(/\s/g,"").replace(",","."); const v=parseFloat(s); return isFinite(v)?v:NaN; }
+function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){} }
+function load(k){ try{ const v=localStorage.getItem(k); return v?JSON.parse(v):null; }catch(e){ return null; } }
+function toast(t){ const el=$("toast"); el.textContent=t; el.classList.remove("hidden"); clearTimeout(el._t); el._t=setTimeout(()=>el.classList.add("hidden"),2600); }
+function log(type, text){ S.events.push({t:now().toISOString(), type, text, user:S.user.imie+" "+S.user.nazwisko}); save(); }
+function hash(str){ let h=2166136261; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,16777619);} return (h>>>0).toString(16).toUpperCase().padStart(8,"0"); }
+
+function modal(kind, title, body, buttons){
+  return new Promise(res=>{
+    $("mH").className="mh "+kind; $("mH").textContent=title; $("mB").innerHTML=body;
+    const f=$("mF"); f.innerHTML="";
+    buttons.forEach(b=>{ const el=document.createElement("button"); el.textContent=b.label; if(b.cls) el.className=b.cls;
+      el.onclick=()=>{ $("modalBg").classList.add("hidden"); res(b.value); }; f.appendChild(el); });
+    $("modalBg").classList.remove("hidden");
+  });
+}
+
+// ---------- login
+function newState(u){
+  return { user:u, created:now().toISOString(), seq:1,
+    invoices: HISTORY.map((h,i)=>({id:"H"+i, sup:h[0], nr:h[1], data:h[2], opis:h[3], netto:h[4], konto:sup(h[0]).konto, status:"historyczna", hist:true})),
+    events: [] };
+}
+$("btnLogin").onclick = () => {
+  const imie=$("fImie").value.trim(), nazw=$("fNazw").value.trim(), idx=$("fIdx").value.trim(), kod=$("fKod").value.trim();
+  if(!imie||!nazw||!idx){ $("loginErr").textContent="Uzupełnij imię, nazwisko i numer indeksu."; return; }
+  if(!/^\d{4,7}$/.test(idx)){ $("loginErr").textContent="Numer indeksu powinien składać się z 4–7 cyfr."; return; }
+  if(kod.toUpperCase()!==CLASS_CODE){ $("loginErr").textContent="Nieprawidłowy kod zajęć."; return; }
+  KEY = "fakturlab_v1_"+idx;
+  const ex = load(KEY);
+  if(ex && ex.user && ex.user.nazwisko.toLowerCase()===nazw.toLowerCase()){ S = ex; }
+  else { S = newState({imie, nazwisko:nazw, indeks:idx, kod:CLASS_CODE}); }
+  log("LOGOWANIE","Zalogowano do systemu");
+  startApp();
+};
+["fImie","fNazw","fIdx","fKod"].forEach(id=>$(id).addEventListener("keydown",e=>{ if(e.key==="Enter") $("btnLogin").click(); }));
+
+function startApp(){
+  $("login").classList.add("hidden"); $("app").classList.remove("hidden");
+  $("whoName").textContent = S.user.imie+" "+S.user.nazwisko; $("whoIdx").textContent = "nr indeksu: "+S.user.indeks;
+  $("iDost").innerHTML = '<option value="">— wybierz dostawcę —</option>' + SUPPLIERS.map(s=>`<option value="${s.id}">${esc(s.nazwa)}</option>`).join("");
+  $("iData").value = now().toISOString().slice(0,10);
+  show("start");
+}
+
+// ---------- navigation
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  if(b.dataset.v==="wyloguj"){ log("WYLOGOWANIE","Wylogowano"); location.reload(); return; }
+  show(b.dataset.v);
+});
+function show(v){
+  ["start","faktury","kontrahenci","dziennik","raport"].forEach(x=>$("view-"+x).classList.toggle("hidden",x!==v));
+  document.querySelectorAll("nav button").forEach(b=>b.classList.toggle("active",b.dataset.v===v));
+  render();
+}
+
+// ---------- form
+$("iDost").onchange = () => { const s=sup($("iDost").value); $("iKonto").value = s? s.konto : ""; };
+$("iNetto").oninput = () => { const n=parseAmt($("iNetto").value); $("iCalc").textContent = isNaN(n)?"–": (fmt(n*VAT).replace(" zł","")+" / "+fmt(n*(1+VAT))); };
+$("btnClear").onclick = clearForm;
+function clearForm(){ ["iNr","iOpis","iNetto","iKonto"].forEach(i=>$(i).value=""); $("iDost").value=""; $("iCalc").textContent="0,00 / 0,00 zł"; }
+
+function liveDocs(){ return S.invoices.filter(i=>!i.hist && i.status!=="odrzucona"); }
+function avgHist(supId){ const h=S.invoices.filter(i=>i.hist && i.sup===supId); return h.length? h.reduce((a,b)=>a+b.netto,0)/h.length : null; }
+
+$("btnPost").onclick = async () => {
+  const supId=$("iDost").value, nr=$("iNr").value.trim(), data=$("iData").value, opis=$("iOpis").value.trim()||"(bez opisu)", netto=parseAmt($("iNetto").value), konto=$("iKonto").value.trim();
+  if(!supId||!nr||!data||isNaN(netto)||netto<=0||!konto){ await modal("info","Brak danych","Uzupełnij: dostawcę, numer faktury, datę, kwotę netto i rachunek bankowy.",[{label:"OK",value:1}]); return; }
+  const s=sup(supId);
+  // 1. duplicate
+  const dup = S.invoices.find(i=>i.sup===supId && normNr(i.nr)===normNr(nr) && i.status!=="odrzucona" && i.type!=="korekta");
+  if(dup){
+    log("DUPLIKAT_ZABLOKOWANY",`Próba ponownego zaksięgowania faktury ${nr} od ${s.nazwa} – zablokowana (oryginał zaksięgowany ${dup.hist?dup.data:ts(dup.t)})`);
+    await modal("warn","⛔ Blokada: możliwy duplikat faktury",
+      `Faktura <b>${esc(nr)}</b> od dostawcy <b>${esc(s.nazwa)}</b> jest już w rejestrze.<br><br>Ponowne zaksięgowanie oznaczałoby podwójną zapłatę – klasyczny schemat oszustwa na wejściu danych (<i>input fraud</i>, rozdz. 8.4). Zdarzenie zapisano w dzienniku.`,
+      [{label:"Rozumiem",value:1}]);
+    return;
+  }
+  const inv = {id:"D"+(S.seq++), t:now().toISOString(), sup:supId, nr, data, opis, netto:r2(netto), konto, status:"zaksięgowana", flags:[]};
+  // 2. white list
+  if(digits(konto)!==digits(s.konto)){
+    const ch = await modal("warn","⚠ Rachunek spoza białej listy VAT",
+      `Rachunek z faktury <span class="mono">${esc(konto)}</span><br>nie należy do dostawcy <b>${esc(s.nazwa)}</b> (NIP ${s.nip}) w wykazie podatników VAT.<br>Zgłoszony rachunek: <span class="mono">${s.konto}</span><br><br>To typowy sygnał podmiany numeru konta przez oszusta. Co robisz?`,
+      [{label:"Księguj mimo to",value:"go",cls:"sec"},{label:"Odrzuć fakturę i wstrzymaj płatność",value:"rej",cls:"red"}]);
+    if(ch==="rej"){ inv.status="odrzucona"; S.invoices.push(inv);
+      log("ODRZUCONA_BIALA_LISTA",`Faktura ${nr} od ${s.nazwa} odrzucona – rachunek ${konto} spoza białej listy`); save(); clearForm(); render(); toast("Faktura odrzucona – płatność wstrzymana"); return; }
+    inv.flags.push("rachunek spoza białej listy");
+    log("OSTRZEZENIE_ZIGNOROWANE",`Faktura ${nr}: zaksięgowano mimo rachunku spoza białej listy (${konto})`);
+  }
+  // 3. anomaly
+  const avg = avgHist(supId);
+  if(avg && netto > 3*avg){
+    const ch = await modal("warn","⚠ Nietypowa kwota",
+      `Kwota netto <b>${fmt(netto)}</b> jest <b>${(netto/avg).toFixed(1).replace(".",",")}×</b> wyższa niż średnia z poprzednich faktur tego dostawcy (${fmt(avg)}).<br><br>Może to być błąd (np. dodatkowe zero) albo zawyżona faktura. Sprawdź dokument źródłowy.`,
+      [{label:"Zatwierdź mimo to",value:"go",cls:"sec"},{label:"Wróć i popraw",value:"back"}]);
+    if(ch==="back"){ log("ANOMALIA_POPRAWIONA_PRZED_ZAPISEM",`Faktura ${nr}: kwota ${fmt(netto)} zakwestionowana przed zapisem`); render(); return; }
+    inv.flags.push("nietypowa kwota zatwierdzona");
+    log("ANOMALIA_ZATWIERDZONA",`Faktura ${nr}: zatwierdzono nietypową kwotę ${fmt(netto)} (średnia ${fmt(avg)})`);
+  }
+  S.invoices.push(inv);
+  log("ZAKSIEGOWANO",`Zaksięgowano fakturę ${nr} od ${s.nazwa}, netto ${fmt(netto)}, brutto ${fmt(netto*(1+VAT))}`);
+  save(); clearForm(); render(); toast("Faktura zaksięgowana");
+};
+
+async function tryDelete(id){
+  const inv=S.invoices.find(i=>i.id===id);
+  log("USUNIECIE_ZABLOKOWANE",`Próba usunięcia dokumentu ${inv.nr} – zablokowana`);
+  await modal("info","Nie można usunąć dokumentu",
+    "Zaksięgowanych dokumentów nie usuwa się – zniszczyłoby to ślad audytowy (audit trail, Tabela 8-5). Błąd poprawiasz <b>korektą</b>: zostaje oryginał, dokument korygujący i wpis w dzienniku.",[{label:"OK",value:1}]);
+  render();
+}
+async function correct(id){
+  const inv=S.invoices.find(i=>i.id===id); const s=sup(inv.sup);
+  const cur = netOf(inv);
+  $("mB").innerHTML=""; // build custom form modal
+  const body = `Korygujesz fakturę <b>${esc(inv.nr)}</b> (${esc(s.nazwa)}).<br>Aktualna kwota netto po korektach: <b>${fmt(cur)}</b><br><br>
+    <label for="kNet">Prawidłowa kwota netto (zł)</label><input id="kNet" inputmode="decimal"><br><br>
+    <label for="kWhy">Przyczyna korekty</label><input id="kWhy" placeholder="np. błąd w kwocie – dodatkowe zero">`;
+  const p = modal("info","Korekta faktury", body, [{label:"Anuluj",value:"x",cls:"sec"},{label:"Zapisz korektę",value:"ok",cls:"teal"}]);
+  const ch = await p;
+  if(ch!=="ok") return;
+  const nn = parseAmt(document.getElementById("kNet").value), why=(document.getElementById("kWhy").value||"").trim()||"korekta kwoty";
+  if(isNaN(nn)||nn<0){ await modal("info","Błędna kwota","Podaj prawidłową kwotę netto.",[{label:"OK",value:1}]); return; }
+  const diff = r2(nn-cur);
+  if(diff===0){ toast("Kwota bez zmian – korekta niepotrzebna"); return; }
+  S.invoices.push({id:"D"+(S.seq++), t:now().toISOString(), type:"korekta", ref:inv.id, sup:inv.sup, nr:"KOR/"+inv.nr, data:now().toISOString().slice(0,10), opis:why, netto:diff, konto:inv.konto, status:"korekta", flags:[]});
+  log("KOREKTA",`Korekta do ${inv.nr}: netto z ${fmt(cur)} na ${fmt(nn)} (różnica ${fmt(diff)}), przyczyna: ${why}`);
+  save(); render(); toast("Korekta zapisana");
+}
+function netOf(inv){ return r2(inv.netto + S.invoices.filter(k=>k.type==="korekta"&&k.ref===inv.id).reduce((a,b)=>a+b.netto,0)); }
+
+// ---------- render
+function statusTag(i){
+  if(i.hist) return '<span class="tag t-grey">historyczna</span>';
+  if(i.status==="odrzucona") return '<span class="tag t-red">odrzucona</span>';
+  if(i.type==="korekta") return '<span class="tag t-teal">korekta</span>';
+  return '<span class="tag t-ok">zaksięgowana</span>' + (i.flags&&i.flags.length? ' <span class="tag t-red">'+esc(i.flags.join(", "))+'</span>':"");
+}
+function render(){
+  if(!S) return;
+  const live = liveDocs();
+  $("kDocs").textContent = live.filter(i=>i.type!=="korekta").length;
+  $("kSaldo").textContent = fmt(live.reduce((a,b)=>a+b.netto*(1+VAT),0));
+  $("kEv").textContent = S.events.filter(e=>!["LOGOWANIE","WYLOGOWANIE","ZAKSIEGOWANO"].includes(e.type)).length;
+  $("kRej").textContent = S.invoices.filter(i=>i.status==="odrzucona").length;
+  // invoices
+  const rows = S.invoices.slice().reverse().map(i=>`<tr><td>${esc(i.nr)}</td><td>${esc(sup(i.sup).nazwa)}</td><td>${esc(i.data)}</td><td>${esc(i.opis)}</td>
+    <td class="num">${fmt(i.netto)}</td><td class="num">${fmt(i.netto*(1+VAT))}</td><td>${statusTag(i)}</td>
+    <td class="num">${(!i.hist && i.status==="zaksięgowana")?`<button class="sec" style="padding:5px 10px" onclick="correct('${i.id}')">Korekta</button> <button class="sec" style="padding:5px 10px" onclick="tryDelete('${i.id}')">Usuń</button>`:""}</td></tr>`).join("");
+  $("tblInv").innerHTML = `<tr><th>Numer</th><th>Dostawca</th><th>Data</th><th>Opis</th><th class="num">Netto</th><th class="num">Brutto</th><th>Status</th><th></th></tr>`+rows;
+  $("tblSup").innerHTML = `<tr><th>Nazwa</th><th>NIP</th><th>Miasto</th><th>Rachunek na białej liście VAT</th><th class="num">Średnia faktura netto</th></tr>`+
+    SUPPLIERS.map(s=>`<tr><td><b>${esc(s.nazwa)}</b></td><td>${s.nip}</td><td>${s.miasto}</td><td class="mono">${s.konto}</td><td class="num">${fmt(avgHist(s.id)||0)}</td></tr>`).join("");
+  $("tblEv").innerHTML = `<tr><th>Data i godzina</th><th>Zdarzenie</th><th>Opis</th><th>Użytkownik</th></tr>`+
+    S.events.slice().reverse().map(e=>`<tr><td style="white-space:nowrap">${ts(e.t)}</td><td><span class="tag ${/ZABLOK|ODRZUC|ANOMALIA|OSTRZEZ/.test(e.type)?"t-red":(e.type==="KOREKTA"?"t-teal":"t-grey")}">${e.type}</span></td><td>${esc(e.text)}</td><td>${esc(e.user)}</td></tr>`).join("");
+  renderReport();
+}
+function checks(){
+  const n=normNr;
+  const p1 = S.invoices.filter(i=>!i.hist && i.sup==="S1" && n(i.nr)==="FV/12/2026/01" && i.status==="zaksięgowana" && i.type!=="korekta");
+  const c1 = p1.length===1 && r2(netOf(p1[0]))===1000;
+  const c2 = S.events.some(e=>e.type==="DUPLIKAT_ZABLOKOWANY" && /FV\/12\/2026\/01/i.test(e.text.replace(/\s/g,"")));
+  const s3 = S.invoices.filter(i=>!i.hist && i.sup==="S3" && n(i.nr)==="FV/2026/12/077");
+  const c3 = s3.some(i=>i.status==="odrzucona") && !s3.some(i=>i.status==="zaksięgowana");
+  const s2 = S.invoices.filter(i=>!i.hist && i.sup==="S2" && n(i.nr)==="FV/45/12/2026" && i.status==="zaksięgowana" && i.type!=="korekta");
+  const c4 = s2.length===1 && r2(netOf(s2[0]))===1500 && S.invoices.some(k=>k.type==="korekta"&&k.ref===s2[0].id);
+  return [
+    [c1,"Faktura FV/12/2026/01 (Biuro-Serwis) zaksięgowana dokładnie raz, netto 1 000,00 zł"],
+    [c2,"Próba ponownego zaksięgowania FV/12/2026/01 zablokowana jako duplikat"],
+    [c3,"Faktura FV/2026/12/077 (Hurtownia IT) odrzucona – rachunek spoza białej listy"],
+    [c4,"Błędna faktura FV/45/12/2026 (Drukarnia Wisła) skorygowana korektą do 1 500,00 zł netto"]
+  ];
+}
+function renderReport(){
+  const live = liveDocs(); const ch = checks(); const ok = ch.filter(c=>c[0]).length;
+  const saldo = live.reduce((a,b)=>a+b.netto*(1+VAT),0);
+  const docRows = S.invoices.filter(i=>!i.hist).map(i=>`<tr><td>${esc(i.nr)}</td><td>${esc(sup(i.sup).nazwa)}</td><td>${esc(i.opis)}</td><td class="num">${fmt(i.netto)}</td><td class="num">${i.status==="odrzucona"?"—":fmt(i.netto*(1+VAT))}</td><td>${statusTag(i)}</td></tr>`).join("") || '<tr><td colspan="6" class="small">Brak dokumentów</td></tr>';
+  const evRows = S.events.filter(e=>!["LOGOWANIE","WYLOGOWANIE"].includes(e.type)).map(e=>`<tr><td style="white-space:nowrap">${ts(e.t)}</td><td>${e.type}</td><td>${esc(e.text)}</td></tr>`).join("");
+  const gen = now();
+  const code = hash(S.user.indeks+"|"+S.user.nazwisko+"|"+JSON.stringify(S.invoices.filter(i=>!i.hist))+"|"+S.events.length);
+  $("report").innerHTML = `
+    <div class="repHead"><div><div class="brand"><div class="logo">FL</div>FakturLab</div><div style="font-size:20px;font-weight:700;margin-top:10px">Raport kontroli zakupów</div>
+      <div class="small">Warsztat „Fraud and Errors” · Romney &amp; Steinbart, AIS 16e, rozdz. 8</div></div>
+      <div style="text-align:right"><div style="font-size:18px;font-weight:700">${esc(S.user.imie)} ${esc(S.user.nazwisko)}</div><div>nr indeksu: <b>${esc(S.user.indeks)}</b></div>
+      <div class="small">wygenerowano: ${ts(gen)}</div><div class="small">kod kontrolny: <span class="mono">${code}</span></div></div></div>
+    <div class="kpis"><div class="kpi"><span>Wynik scenariusza</span><b>${ok} / 4</b></div><div class="kpi"><span>Zobowiązania (dokumenty z zajęć)</span><b>${fmt(saldo)}</b></div>
+      <div class="kpi"><span>Dokumenty odrzucone</span><b>${S.invoices.filter(i=>i.status==="odrzucona").length}</b></div><div class="kpi"><span>Wpisy w dzienniku</span><b>${S.events.length}</b></div></div>
+    <h3>Kontrole scenariusza</h3>${ch.map(c=>`<div class="check"><div class="ic ${c[0]?"y":"n"}">${c[0]?"✓":"✗"}</div><div>${c[1]}</div></div>`).join("")}
+    <h3 style="margin-top:22px">Dokumenty wprowadzone na zajęciach</h3>
+    <table><tr><th>Numer</th><th>Dostawca</th><th>Opis</th><th class="num">Netto</th><th class="num">Brutto</th><th>Status</th></tr>${docRows}</table>
+    <h3 style="margin-top:22px">Dziennik zdarzeń (audit trail)</h3>
+    <table><tr><th>Data i godzina</th><th>Zdarzenie</th><th>Opis</th></tr>${evRows}</table>`;
+}
+$("btnPrint").onclick = () => { log("RAPORT_PDF","Wygenerowano raport PDF"); render(); window.print(); };
+$("btnReset").onclick = async () => {
+  const ch = await modal("warn","Wyczyścić wszystkie Twoje dane?","Usuniesz faktury i dziennik zapisane w tej przeglądarce i zaczniesz scenariusz od nowa. Tej operacji nie można cofnąć.",[{label:"Anuluj",value:"x",cls:"sec"},{label:"Wyczyść",value:"ok",cls:"red"}]);
+  if(ch!=="ok") return; const u=S.user; S=newState(u); log("RESET","Wyczyszczono dane użytkownika"); save(); render(); toast("Dane wyczyszczone");
+};
+</script>
+</body>
+</html>
